@@ -1,0 +1,493 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPlatform(platform) {
+      return platform is string && platform in [
+        'Instagram',
+        'TikTok',
+        'YouTube',
+        'X',
+        'LinkedIn',
+        'Threads',
+        'Facebook',
+        'Pinterest',
+        'Telegram',
+        'Spotify'
+      ];
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidUserProfile(data) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.workspaceName is string
+        && data.workspaceName.size() >= 1
+        && data.workspaceName.size() <= 80
+        && (data.walletBalanceCents is int || data.walletBalanceCents is float)
+        && data.walletBalanceCents >= 0
+        && data.walletBalanceCents <= 100000000
+        && data.currency is string
+        && data.currency == 'USD'
+        && data.starterSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSocialAccount(data) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidPlatform(data.platform)
+        && data.handle is string
+        && data.handle.size() >= 2
+        && data.handle.size() <= 64
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && (data.followersCount is int || data.followersCount is float)
+        && data.followersCount >= 0
+        && data.followersCount <= 2000000000
+        && (data.engagementRate is int || data.engagementRate is float)
+        && data.engagementRate >= 0
+        && data.engagementRate <= 100
+        && (data.monthlyReach is int || data.monthlyReach is float)
+        && data.monthlyReach >= 0
+        && data.monthlyReach <= 5000000000
+        && data.status is string
+        && data.status in ['active', 'paused', 'review']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSmmOrder(data) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.serviceId is string
+        && data.serviceId.size() >= 1
+        && data.serviceId.size() <= 64
+        && data.serviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.serviceName is string
+        && data.serviceName.size() >= 2
+        && data.serviceName.size() <= 120
+        && isValidPlatform(data.platform)
+        && data.category is string
+        && data.category in ['Followers', 'Views', 'Likes', 'Engagement', 'Shares', 'Watch Time', 'Members', 'Streams']
+        && data.targetUrl is string
+        && data.targetUrl.size() >= 5
+        && data.targetUrl.size() <= 300
+        && (data.quantity is int || data.quantity is float)
+        && data.quantity >= 10
+        && data.quantity <= 10000000
+        && (data.unitRatePer1kCents is int || data.unitRatePer1kCents is float)
+        && data.unitRatePer1kCents >= 1
+        && data.unitRatePer1kCents <= 500000
+        && (data.totalCostCents is int || data.totalCostCents is float)
+        && data.totalCostCents >= 1
+        && data.totalCostCents <= 100000000
+        && (data.deliveredCount is int || data.deliveredCount is float)
+        && data.deliveredCount >= 0
+        && data.deliveredCount <= data.quantity
+        && data.dripFeed is bool
+        && data.notes is string
+        && data.notes.size() <= 400
+        && data.status is string
+        && data.status in ['pending', 'processing', 'completed', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentItem(data) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 120
+        && isValidPlatform(data.platform)
+        && data.format is string
+        && data.format in ['Reel', 'Short', 'Carousel', 'Thread', 'Video', 'Post', 'Story', 'Audio']
+        && data.hook is string
+        && data.hook.size() <= 240
+        && data.caption is string
+        && data.caption.size() <= 1500
+        && data.hashtags is string
+        && data.hashtags.size() <= 400
+        && data.scheduledDate is string
+        && data.scheduledDate.size() == 10
+        && data.scheduledDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.scheduledTime is string
+        && data.scheduledTime.size() == 5
+        && data.scheduledTime.matches('^[0-9]{2}:[0-9]{2}$')
+        && (data.targetViews is int || data.targetViews is float)
+        && data.targetViews >= 0
+        && data.targetViews <= 500000000
+        && data.status is string
+        && data.status in ['idea', 'draft', 'scheduled', 'published']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidViralHook(data) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 100
+        && (data.platform == 'All' || isValidPlatform(data.platform))
+        && data.category is string
+        && data.category in ['Curiosity', 'Contrarian', 'Tutorial', 'Storytelling', 'Proof', 'Listicle']
+        && data.hookText is string
+        && data.hookText.size() >= 4
+        && data.hookText.size() <= 320
+        && data.bodyTemplate is string
+        && data.bodyTemplate.size() <= 1000
+        && data.ctaText is string
+        && data.ctaText.size() <= 240
+        && (data.usageCount is int || data.usageCount is float)
+        && data.usageCount >= 0
+        && data.usageCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWalletTransaction(data) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.type is string
+        && data.type in ['deposit', 'order', 'refund']
+        && (data.amountCents is int || data.amountCents is float)
+        && data.amountCents >= -100000000
+        && data.amountCents <= 100000000
+        && data.amountCents != 0
+        && data.description is string
+        && data.description.size() >= 2
+        && data.description.size() <= 160
+        && data.referenceOrderId is string
+        && data.referenceOrderId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUpiPayment(data) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && (data.amountInr is int || data.amountInr is float)
+        && data.amountInr >= 10
+        && data.amountInr <= 500000
+        && (data.creditedUsdCents is int || data.creditedUsdCents is float)
+        && data.creditedUsdCents >= 1
+        && data.creditedUsdCents <= 100000000
+        && (data.exchangeRate is int || data.exchangeRate is float)
+        && data.exchangeRate >= 1
+        && data.exchangeRate <= 500
+        && data.merchantUpiId is string
+        && data.merchantUpiId.size() >= 5
+        && data.merchantUpiId.size() <= 80
+        && data.payerUpiId is string
+        && data.payerUpiId.size() <= 80
+        && data.upiApp is string
+        && data.upiApp in ['GPay', 'PhonePe', 'Paytm', 'BHIM', 'QR']
+        && data.utrNumber is string
+        && data.utrNumber.size() >= 6
+        && data.utrNumber.size() <= 32
+        && data.status is string
+        && data.status in ['initiated', 'verifying', 'completed', 'failed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- /users/{userId} (PII Isolated to Owner) ----------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'displayName', 'email', 'workspaceName',
+          'walletBalanceCents', 'currency', 'starterSeeded',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'workspaceName',
+          'walletBalanceCents', 'currency', 'starterSeeded',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'workspaceName', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['walletBalanceCents', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['starterSeeded', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+
+    // ---------- /socialAccounts/{accountId} ----------
+    match /socialAccounts/{accountId} {
+      allow get: if isSignedIn() && isValidId(accountId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(accountId)
+        && isValidSocialAccount(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'platform', 'handle', 'displayName',
+          'followersCount', 'engagementRate', 'monthlyReach',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'platform', 'handle', 'displayName',
+          'followersCount', 'engagementRate', 'monthlyReach',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(accountId)
+        && isValidSocialAccount(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'handle', 'displayName', 'followersCount', 'engagementRate', 'monthlyReach', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(accountId) && existing().ownerId == request.auth.uid;
+    }
+
+    // ---------- /smmOrders/{orderId} ----------
+    match /smmOrders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidSmmOrder(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'serviceId', 'serviceName', 'platform', 'category',
+          'targetUrl', 'quantity', 'unitRatePer1kCents', 'totalCostCents',
+          'deliveredCount', 'dripFeed', 'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'serviceId', 'serviceName', 'platform', 'category',
+          'targetUrl', 'quantity', 'unitRatePer1kCents', 'totalCostCents',
+          'deliveredCount', 'dripFeed', 'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidSmmOrder(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !(existing().status in ['completed', 'cancelled'])
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['deliveredCount', 'status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+
+    // ---------- /contentItems/{itemId} ----------
+    match /contentItems/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidContentItem(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'title', 'platform', 'format', 'hook', 'caption',
+          'hashtags', 'scheduledDate', 'scheduledTime', 'targetViews',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'title', 'platform', 'format', 'hook', 'caption',
+          'hashtags', 'scheduledDate', 'scheduledTime', 'targetViews',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidContentItem(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'platform', 'format', 'hook', 'caption', 'hashtags',
+            'scheduledDate', 'scheduledTime', 'targetViews', 'status', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(itemId) && existing().ownerId == request.auth.uid;
+    }
+
+    // ---------- /viralHooks/{hookId} ----------
+    match /viralHooks/{hookId} {
+      allow get: if isSignedIn() && isValidId(hookId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(hookId)
+        && isValidViralHook(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'title', 'platform', 'category', 'hookText',
+          'bodyTemplate', 'ctaText', 'usageCount', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'title', 'platform', 'category', 'hookText',
+          'bodyTemplate', 'ctaText', 'usageCount', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(hookId)
+        && isValidViralHook(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'platform', 'category', 'hookText', 'bodyTemplate', 'ctaText', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['usageCount', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(hookId) && existing().ownerId == request.auth.uid;
+    }
+
+    // ---------- /walletTransactions/{txId} (Append-Only Ledger) ----------
+    match /walletTransactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(txId)
+        && isValidWalletTransaction(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'type', 'amountCents', 'description',
+          'referenceOrderId', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'type', 'amountCents', 'description',
+          'referenceOrderId', 'createdAt'
+        ])
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // ---------- /upiPayments/{paymentId} ----------
+    match /upiPayments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(paymentId)
+        && isValidUpiPayment(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'amountInr', 'creditedUsdCents', 'exchangeRate',
+          'merchantUpiId', 'payerUpiId', 'upiApp', 'utrNumber',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'amountInr', 'creditedUsdCents', 'exchangeRate',
+          'merchantUpiId', 'payerUpiId', 'upiApp', 'utrNumber',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(paymentId)
+        && isValidUpiPayment(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !(existing().status in ['completed', 'failed'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['utrNumber', 'status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

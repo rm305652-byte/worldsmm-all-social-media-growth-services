@@ -1,0 +1,6 @@
+{
+  "name": "GrowthHub",
+  "description": "All-in-one social media marketing and viral growth hub for multi-platform campaigns, SMM services, content scheduling, and creator analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

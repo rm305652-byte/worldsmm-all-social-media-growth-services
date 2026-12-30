@@ -1,0 +1,539 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private workspace owner profile and wallet balance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the workspace owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified email address of the workspace owner."
+        },
+        "workspaceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Brand or agency workspace title."
+        },
+        "walletBalanceCents": {
+          "type": "number",
+          "description": "Available SMM wallet balance stored in integer cents."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD"],
+          "description": "Workspace currency code."
+        },
+        "starterSeeded": {
+          "type": "boolean",
+          "description": "Whether the one-time starter workspace data has been imported."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "workspaceName",
+        "walletBalanceCents",
+        "currency",
+        "starterSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialAccount": {
+      "title": "SocialAccount",
+      "description": "Connected or tracked social media channel across supported platforms.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "Instagram",
+            "TikTok",
+            "YouTube",
+            "X",
+            "LinkedIn",
+            "Threads",
+            "Facebook",
+            "Pinterest",
+            "Telegram",
+            "Spotify"
+          ]
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "followersCount": {
+          "type": "number"
+        },
+        "engagementRate": {
+          "type": "number"
+        },
+        "monthlyReach": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "review"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "platform",
+        "handle",
+        "displayName",
+        "followersCount",
+        "engagementRate",
+        "monthlyReach",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SmmOrder": {
+      "title": "SmmOrder",
+      "description": "SMM growth campaign order placed from the services catalog.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "Instagram",
+            "TikTok",
+            "YouTube",
+            "X",
+            "LinkedIn",
+            "Threads",
+            "Facebook",
+            "Pinterest",
+            "Telegram",
+            "Spotify"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Followers", "Views", "Likes", "Engagement", "Shares", "Watch Time", "Members", "Streams"]
+        },
+        "targetUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unitRatePer1kCents": {
+          "type": "number"
+        },
+        "totalCostCents": {
+          "type": "number"
+        },
+        "deliveredCount": {
+          "type": "number"
+        },
+        "dripFeed": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processing", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "serviceId",
+        "serviceName",
+        "platform",
+        "category",
+        "targetUrl",
+        "quantity",
+        "unitRatePer1kCents",
+        "totalCostCents",
+        "deliveredCount",
+        "dripFeed",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContentItem": {
+      "title": "ContentItem",
+      "description": "Scheduled or drafted social media post inside the viral content calendar.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "Instagram",
+            "TikTok",
+            "YouTube",
+            "X",
+            "LinkedIn",
+            "Threads",
+            "Facebook",
+            "Pinterest",
+            "Telegram",
+            "Spotify"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": ["Reel", "Short", "Carousel", "Thread", "Video", "Post", "Story", "Audio"]
+        },
+        "hook": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "hashtags": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "scheduledDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "scheduledTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "targetViews": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["idea", "draft", "scheduled", "published"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "platform",
+        "format",
+        "hook",
+        "caption",
+        "hashtags",
+        "scheduledDate",
+        "scheduledTime",
+        "targetViews",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ViralHook": {
+      "title": "ViralHook",
+      "description": "Reusable viral opening hook, caption framework, or hashtag kit.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "All",
+            "Instagram",
+            "TikTok",
+            "YouTube",
+            "X",
+            "LinkedIn",
+            "Threads",
+            "Facebook",
+            "Pinterest",
+            "Telegram",
+            "Spotify"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Curiosity", "Contrarian", "Tutorial", "Storytelling", "Proof", "Listicle"]
+        },
+        "hookText": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 320
+        },
+        "bodyTemplate": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "ctaText": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "usageCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "platform",
+        "category",
+        "hookText",
+        "bodyTemplate",
+        "ctaText",
+        "usageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Append-only wallet ledger entry for deposits, SMM order charges, and refunds.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["deposit", "order", "refund"]
+        },
+        "amountCents": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "referenceOrderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "type",
+        "amountCents",
+        "description",
+        "referenceOrderId",
+        "createdAt"
+      ]
+    },
+    "UpiPayment": {
+      "title": "UpiPayment",
+      "description": "UPI payment gateway transaction record linked to a wallet deposit.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amountInr": {
+          "type": "number"
+        },
+        "creditedUsdCents": {
+          "type": "number"
+        },
+        "exchangeRate": {
+          "type": "number"
+        },
+        "merchantUpiId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 80
+        },
+        "payerUpiId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "upiApp": {
+          "type": "string",
+          "enum": ["GPay", "PhonePe", "Paytm", "BHIM", "QR"]
+        },
+        "utrNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["initiated", "verifying", "completed", "failed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "amountInr",
+        "creditedUsdCents",
+        "exchangeRate",
+        "merchantUpiId",
+        "payerUpiId",
+        "upiApp",
+        "utrNumber",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private workspace owner profile and wallet balance."
+    },
+    "/socialAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/SocialAccount" },
+      "description": "Tracked social media accounts owned by the authenticated user."
+    },
+    "/smmOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/SmmOrder" },
+      "description": "SMM service orders owned by the authenticated user."
+    },
+    "/contentItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentItem" },
+      "description": "Viral content calendar posts owned by the authenticated user."
+    },
+    "/viralHooks/{hookId}": {
+      "schema": { "$ref": "#/entities/ViralHook" },
+      "description": "Saved viral hooks and templates owned by the authenticated user."
+    },
+    "/walletTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Immutable wallet transaction ledger entries owned by the authenticated user."
+    },
+    "/upiPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/UpiPayment" },
+      "description": "UPI payment gateway deposit records owned by the authenticated user."
+    }
+  }
+}
